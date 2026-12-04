@@ -3,19 +3,19 @@ private class TrainingProjectServiceTest {
 
     @TestSetup
     static void makeData() {
-        insert new List<Training_Project__c>{
+        Database.insert(new List<Training_Project__c>{
             new Training_Project__c(Name = 'Fresh', Project_Status__c = TrainingProjectService.STATUS_NOT_STARTED),
             new Training_Project__c(Name = 'Running', Project_Status__c = TrainingProjectService.STATUS_IN_PROGRESS,
                 Start_Date__c = Date.today().addDays(-10)),
             new Training_Project__c(Name = 'Paused', Project_Status__c = TrainingProjectService.STATUS_ON_HOLD),
             new Training_Project__c(Name = 'Done', Project_Status__c = TrainingProjectService.STATUS_COMPLETED,
                 Start_Date__c = Date.today().addDays(-30))
-        };
+        }, AccessLevel.SYSTEM_MODE);
     }
 
     private static Map<String, Training_Project__c> projectsByName() {
         Map<String, Training_Project__c> byName = new Map<String, Training_Project__c>();
-        for (Training_Project__c p : [SELECT Id, Name, Project_Status__c, Start_Date__c FROM Training_Project__c]) {
+        for (Training_Project__c p : [SELECT Id, Name, Project_Status__c, Start_Date__c FROM Training_Project__c WITH SYSTEM_MODE]) {
             byName.put(p.Name, p);
         }
         return byName;
@@ -95,7 +95,7 @@ private class TrainingProjectServiceTest {
         Id runningId = projectsByName().get('Running').Id;
         Assert.areEqual(1, TrainingProjectService.moveToStatus(new Set<Id>{ runningId }, 'Completed'));
         Assert.areEqual('Completed',
-            [SELECT Project_Status__c FROM Training_Project__c WHERE Id = :runningId].Project_Status__c);
+            [SELECT Project_Status__c FROM Training_Project__c WHERE Id = :runningId WITH SYSTEM_MODE].Project_Status__c);
     }
 
     @IsTest

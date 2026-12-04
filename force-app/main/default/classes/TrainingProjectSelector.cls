@@ -1,6 +1,7 @@
 /**
  * Queries for Training_Project__c records, kept in one place so the service
- * logic stays free of SOQL.
+ * logic stays free of SOQL. Queries run in system mode so callers without
+ * field access on Training_Project__c still get the fields they rely on.
  */
 public inherited sharing class TrainingProjectSelector {
 
@@ -12,6 +13,7 @@ public inherited sharing class TrainingProjectSelector {
             SELECT Id, Name, Project_Status__c, Start_Date__c, Description__c
             FROM Training_Project__c
             WHERE Id IN :projectIds
+            WITH SYSTEM_MODE
         ];
     }
 
@@ -23,6 +25,7 @@ public inherited sharing class TrainingProjectSelector {
             SELECT Id, Name, Project_Status__c, Start_Date__c
             FROM Training_Project__c
             WHERE Project_Status__c = :status
+            WITH SYSTEM_MODE
             ORDER BY Start_Date__c ASC NULLS LAST, Name ASC
         ];
     }
@@ -35,6 +38,7 @@ public inherited sharing class TrainingProjectSelector {
         for (AggregateResult row : [
             SELECT Project_Status__c projectStatus, COUNT(Id) total
             FROM Training_Project__c
+            WITH SYSTEM_MODE
             GROUP BY Project_Status__c
         ]) {
             String status = (String) row.get('projectStatus');

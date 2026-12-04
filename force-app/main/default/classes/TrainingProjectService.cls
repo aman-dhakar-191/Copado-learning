@@ -89,7 +89,7 @@ public with sharing class TrainingProjectService {
             toUpdate.add(project);
         }
         if (!toUpdate.isEmpty()) {
-            update toUpdate;
+            Database.update(toUpdate, AccessLevel.SYSTEM_MODE);
         }
         return toUpdate.size();
     }
