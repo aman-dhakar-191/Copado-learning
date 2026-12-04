@@ -3,19 +3,22 @@ private class TrainingProjectServiceTest {
 
     @TestSetup
     static void makeData() {
-        Database.insert(new List<Training_Project__c>{
+        TrainingProjectTestData.createUsers();
+        System.runAs(TrainingProjectTestData.accessUser()) {
+        insert new List<Training_Project__c>{
             new Training_Project__c(Name = 'Fresh', Project_Status__c = TrainingProjectService.STATUS_NOT_STARTED),
             new Training_Project__c(Name = 'Running', Project_Status__c = TrainingProjectService.STATUS_IN_PROGRESS,
                 Start_Date__c = Date.today().addDays(-10)),
             new Training_Project__c(Name = 'Paused', Project_Status__c = TrainingProjectService.STATUS_ON_HOLD),
             new Training_Project__c(Name = 'Done', Project_Status__c = TrainingProjectService.STATUS_COMPLETED,
                 Start_Date__c = Date.today().addDays(-30))
-        }, AccessLevel.SYSTEM_MODE);
+        };
+        }
     }
 
     private static Map<String, Training_Project__c> projectsByName() {
         Map<String, Training_Project__c> byName = new Map<String, Training_Project__c>();
-        for (Training_Project__c p : [SELECT Id, Name, Project_Status__c, Start_Date__c FROM Training_Project__c WITH SYSTEM_MODE]) {
+        for (Training_Project__c p : [SELECT Id, Name, Project_Status__c, Start_Date__c FROM Training_Project__c]) {
             byName.put(p.Name, p);
         }
         return byName;
@@ -74,6 +77,7 @@ private class TrainingProjectServiceTest {
 
     @IsTest
     static void moveToStatusStartsOnlyProjectsThatMayStart() {
+        System.runAs(TrainingProjectTestData.accessUser()) {
         Map<String, Training_Project__c> byName = projectsByName();
         Set<Id> ids = new Map<Id, Training_Project__c>(byName.values()).keySet();
 
@@ -88,14 +92,17 @@ private class TrainingProjectServiceTest {
         Assert.areEqual('In Progress', after.get('Paused').Project_Status__c);
         Assert.areEqual(Date.today().addDays(-10), after.get('Running').Start_Date__c, 'Existing Start Date kept');
         Assert.areEqual('Completed', after.get('Done').Project_Status__c);
+        }
     }
 
     @IsTest
     static void moveToStatusCompletesARunningProject() {
+        System.runAs(TrainingProjectTestData.accessUser()) {
         Id runningId = projectsByName().get('Running').Id;
         Assert.areEqual(1, TrainingProjectService.moveToStatus(new Set<Id>{ runningId }, 'Completed'));
         Assert.areEqual('Completed',
-            [SELECT Project_Status__c FROM Training_Project__c WHERE Id = :runningId WITH SYSTEM_MODE].Project_Status__c);
+            [SELECT Project_Status__c FROM Training_Project__c WHERE Id = :runningId].Project_Status__c);
+        }
     }
 
     @IsTest
@@ -107,6 +114,27 @@ private class TrainingProjectServiceTest {
             Assert.fail('Expected an IllegalArgumentException');
         } catch (IllegalArgumentException e) {
             Assert.isTrue(e.getMessage().contains('Cancelled'), e.getMessage());
+        }
+    }
+
+    @IsTest
+    static void moveToStatusFailsForAUserWithoutAccess() {
+        User withAccess = TrainingProjectTestData.accessUser();
+        Set<Id> ids;
+        System.runAs(withAccess) {
+            ids = new Map<Id, Training_Project__c>(projectsByName().values()).keySet();
+        }
+        Boolean blocked = false;
+        System.runAs(TrainingProjectTestData.noAccessUser()) {
+            try {
+                TrainingProjectService.moveToStatus(ids, TrainingProjectService.STATUS_ON_HOLD);
+            } catch (Exception e) {
+                blocked = true;
+            }
+        }
+        Assert.isTrue(blocked, 'User mode should stop a user with no Training Project access');
+        System.runAs(withAccess) {
+            Assert.areEqual('Not Started', projectsByName().get('Fresh').Project_Status__c, 'Nothing changed');
         }
     }
 }
