@@ -1,0 +1,39 @@
+# Deploys force-app-base to the org with sf-devops-kit.
+# On a push (a merged pull request), quick deploys that pull request's validation when
+# it is still valid, and otherwise deploys the delta with the tests for the changed Apex.
+# Run it by hand with "full deploy" ticked to deploy everything in force-app.
+name: Deploy on merge
+
+on:
+  push:
+    branches: [force-app-base]
+  workflow_dispatch:
+    inputs:
+      full_deploy:
+        description: 'Deploy everything in force-app, not only what changed'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  pull-requests: write # to find the validation and comment the deploy result
+
+concurrency:
+  # Don't cancel: Salesforce keeps running a deploy even when the job is cancelled.
+  group: sf-deploy-force-app-base
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the delta needs the previous commit
+
+      - uses: aman-dhakar-191/sf-devops-kit@main
+        with:
+          command: deploy
+          auth-url: ${{ secrets.SFDX_AUTH_URL }}
+          delta: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_deploy) && 'false' || 'true' }}
+          validation-id: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_deploy) && 'none' || 'auto' }}
