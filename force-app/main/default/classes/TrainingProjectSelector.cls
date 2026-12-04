@@ -9,7 +9,7 @@ public inherited sharing class TrainingProjectSelector {
             return new List<Training_Project__c>();
         }
         return [
-            SELECT Id, Name, Project_Status__c, Start_Date__c, Client_Reference__c, Description__c
+            SELECT Id, Name, Project_Status__c, Start_Date__c, Description__c
             FROM Training_Project__c
             WHERE Id IN :projectIds
         ];
@@ -20,7 +20,7 @@ public inherited sharing class TrainingProjectSelector {
             return new List<Training_Project__c>();
         }
         return [
-            SELECT Id, Name, Project_Status__c, Start_Date__c, Client_Reference__c
+            SELECT Id, Name, Project_Status__c, Start_Date__c
             FROM Training_Project__c
             WHERE Project_Status__c = :status
             ORDER BY Start_Date__c ASC NULLS LAST, Name ASC

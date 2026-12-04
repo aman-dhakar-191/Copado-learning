@@ -5,7 +5,7 @@ private class TrainingProjectSelectorTest {
     static void makeData() {
         insert new List<Training_Project__c>{
             new Training_Project__c(Name = 'Beta', Project_Status__c = 'In Progress',
-                Start_Date__c = Date.today().addDays(-2), Client_Reference__c = 'ACME-1'),
+                Start_Date__c = Date.today().addDays(-2), Description__c = 'Beta rollout'),
             new Training_Project__c(Name = 'Alpha', Project_Status__c = 'In Progress',
                 Start_Date__c = Date.today().addDays(-5)),
             new Training_Project__c(Name = 'Gamma', Project_Status__c = 'In Progress'),
@@ -19,7 +19,7 @@ private class TrainingProjectSelectorTest {
         List<Training_Project__c> result = new TrainingProjectSelector().selectByIds(new Set<Id>{ beta.Id });
         Assert.areEqual(1, result.size());
         Assert.areEqual('Beta', result[0].Name);
-        Assert.areEqual('ACME-1', result[0].Client_Reference__c);
+        Assert.areEqual('Beta rollout', result[0].Description__c);
     }
 
     @IsTest
