@@ -1,0 +1,15 @@
+# Salesforce CLI local state
+.sf/
+.sfdx/
+.localdevserver/
+deploy-options.json
+
+# Logs
+logs
+*.log
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+node_modules/
