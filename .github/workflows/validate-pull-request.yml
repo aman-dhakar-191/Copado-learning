@@ -24,7 +24,7 @@ jobs:
         with:
           fetch-depth: 0 # the delta needs the base commit
 
-      - uses: aman-dhakar-191/sf-devops-kit@main
+      - uses: aman-dhakar-191/sf-devops-kit@v1
         with:
           command: validate
           auth-url: ${{ secrets.SFDX_AUTH_URL }}
